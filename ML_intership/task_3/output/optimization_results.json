@@ -1,0 +1,39 @@
+{
+  "best_estimators": {
+    "regularized_log_reg": {
+      "best_params": {
+        "lr": 0.2,
+        "steps": 2000,
+        "alpha": 0.0001,
+        "l1_ratio": 0.1
+      },
+      "best_cv_f1_macro": 0.8139062817936933,
+      "test_f1_macro": 0.8127905004240883,
+      "test_accuracy": 0.8258426966292135
+    },
+    "optimized_random_forest": {
+      "best_params": {
+        "n_estimators": 15,
+        "max_depth": 6,
+        "min_samples_leaf": 4
+      },
+      "best_cv_f1_macro": 0.8208109275164392,
+      "test_f1_macro": 0.8139519201591423,
+      "test_accuracy": 0.8258426966292135
+    }
+  },
+  "test_metrics": [
+    {
+      "model_name": "regularized_log_reg",
+      "test_accuracy": 0.8258426966292135,
+      "test_f1_macro": 0.8127905004240883,
+      "params": "{'lr': 0.2, 'steps': 2000, 'alpha': 0.0001, 'l1_ratio': 0.1}"
+    },
+    {
+      "model_name": "optimized_random_forest",
+      "test_accuracy": 0.8258426966292135,
+      "test_f1_macro": 0.8139519201591423,
+      "params": "{'n_estimators': 15, 'max_depth': 6, 'min_samples_leaf': 4}"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+model_name,test_accuracy,test_f1_macro,params
+optimized_random_forest,0.8258426966292135,0.8139519201591423,"{'n_estimators': 15, 'max_depth': 6, 'min_samples_leaf': 4}"
+regularized_log_reg,0.8258426966292135,0.8127905004240883,"{'lr': 0.2, 'steps': 2000, 'alpha': 0.0001, 'l1_ratio': 0.1}"

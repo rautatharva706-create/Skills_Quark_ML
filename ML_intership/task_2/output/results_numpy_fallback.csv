@@ -1,0 +1,4 @@
+model_name,accuracy,f1_macro,params
+decision_tree_numpy,0.8314606741573034,0.8234126984126984,"{'max_depth': 3, 'min_samples_split': 2}"
+log_reg_numpy,0.8258426966292135,0.8127905004240883,"{'lr': 0.2, 'steps': 2500, 'l2': 0.001}"
+gaussian_nb_numpy,0.8202247191011236,0.8106634756016486,{'var_smoothing': 1e-09}

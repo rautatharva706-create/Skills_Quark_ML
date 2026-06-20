@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Titanic Survival Predictor — ML Pipeline</title>
+  <meta name="description" content="End-to-End Machine Learning Pipeline — Predict Titanic passenger survival using a trained Random Forest model served via FastAPI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary:   #0a0e1a;
+      --bg-card:      #111827;
+      --bg-card2:     #161d2e;
+      --border:       rgba(99,102,241,0.18);
+      --accent:       #6366f1;
+      --accent2:      #8b5cf6;
+      --accent3:      #06b6d4;
+      --success:      #10b981;
+      --danger:       #ef4444;
+      --warning:      #f59e0b;
+      --text:         #e2e8f0;
+      --text-muted:   #64748b;
+      --text-sub:     #94a3b8;
+      --radius:       14px;
+      --shadow:       0 8px 40px rgba(0,0,0,0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated Background ── */
+    .bg-orbs {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.18;
+      animation: drift 20s ease-in-out infinite alternate;
+    }
+    .orb1 { width: 600px; height: 600px; background: var(--accent); top: -200px; left: -150px; animation-delay: 0s; }
+    .orb2 { width: 500px; height: 500px; background: var(--accent2); bottom: -150px; right: -100px; animation-delay: -7s; }
+    .orb3 { width: 350px; height: 350px; background: var(--accent3); top: 40%; left: 40%; animation-delay: -14s; }
+    @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,30px) scale(1.1); } }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(20px);
+      background: rgba(10,14,26,0.8);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+    .logo-text span { color: var(--accent); }
+    .nav-pills { display: flex; gap: 8px; }
+    .nav-pill {
+      padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      border: 1px solid var(--border); color: var(--text-sub); cursor: pointer;
+      background: transparent; text-decoration: none; transition: all 0.2s;
+    }
+    .nav-pill:hover, .nav-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center; padding: 90px 0 60px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.3);
+      color: var(--accent); margin-bottom: 28px;
+    }
+    .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); animation: pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.7)} }
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 700; line-height: 1.1;
+      background: linear-gradient(135deg, #e2e8f0 0%, var(--accent) 50%, var(--accent2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 20px;
+    }
+    .hero p {
+      font-size: 18px; color: var(--text-sub); max-width: 580px; margin: 0 auto 40px; line-height: 1.7;
+    }
+    .hero-stats {
+      display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-val { font-size: 32px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; color: var(--text); }
+    .stat-val span { background: linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .stat-lbl { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── Main Grid ── */
+    .main-grid {
+      display: grid; grid-template-columns: 1fr 400px; gap: 28px; margin-bottom: 60px; align-items: start;
+    }
+    @media(max-width:800px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 22px 28px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .card-icon {
+      width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .card-header h2 { font-family:'Space Grotesk',sans-serif; font-size: 18px; font-weight: 600; }
+    .card-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .card-body { padding: 28px; }
+
+    /* ── Form ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-sub); }
+    input, select {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+    select option { background: var(--bg-card); }
+    .hint { font-size: 11px; color: var(--text-muted); }
+
+    .btn-predict {
+      width: 100%; margin-top: 22px; padding: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 10px; cursor: pointer;
+      font-size: 15px; font-weight: 600; color: #fff; font-family: 'Inter', sans-serif;
+      letter-spacing: 0.02em;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.5); }
+    .btn-predict:active { transform: translateY(0); }
+    .btn-predict:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result Panel ── */
+    .result-panel { display: none; }
+    .result-panel.visible { display: block; }
+    .result-header {
+      padding: 24px 28px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      text-align: center;
+    }
+    .result-icon {
+      width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 32px; margin-bottom: 4px;
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .result-icon.survived { background: rgba(16,185,129,0.15); border: 2px solid var(--success); }
+    .result-icon.not-survived { background: rgba(239,68,68,0.12); border: 2px solid var(--danger); }
+    @keyframes popIn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .result-title { font-family:'Space Grotesk',sans-serif; font-size: 24px; font-weight: 700; }
+    .result-title.survived { color: var(--success); }
+    .result-title.not-survived { color: var(--danger); }
+    .result-conf { font-size: 13px; color: var(--text-sub); }
+
+    /* ── Gauge ── */
+    .gauge-wrap { padding: 0 28px 24px; }
+    .gauge-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+    .gauge-label span:last-child { font-weight: 700; font-size: 14px; color: var(--text); }
+    .gauge-track {
+      height: 10px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden;
+    }
+    .gauge-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--danger), var(--warning), var(--success));
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+      width: 0%;
+    }
+
+    /* ── Result Details ── */
+    .result-details { padding: 0 28px 28px; display: flex; flex-direction: column; gap: 10px; }
+    .detail-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; border-radius: 8px; background: var(--bg-primary);
+      border: 1px solid var(--border);
+    }
+    .detail-label { font-size: 13px; color: var(--text-sub); }
+    .detail-value { font-size: 14px; font-weight: 600; color: var(--text); }
+    .badge {
+      padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .badge.high { background: rgba(16,185,129,0.15); color: var(--success); }
+    .badge.medium { background: rgba(245,158,11,0.15); color: var(--warning); }
+    .badge.low { background: rgba(239,68,68,0.12); color: var(--danger); }
+
+    /* ── Error ── */
+    .error-box {
+      margin: 18px 28px; padding: 14px 18px; border-radius: 8px;
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);
+      color: #fca5a5; font-size: 13px; display: none;
+    }
+
+    /* ── Info Cards (bottom) ── */
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap: 20px; margin-bottom: 60px; }
+    .info-card {
+      background: var(--bg-card2); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; transition: transform 0.2s, border-color 0.2s;
+    }
+    .info-card:hover { transform: translateY(-3px); border-color: rgba(99,102,241,0.4); }
+    .info-card-icon { font-size: 26px; margin-bottom: 14px; }
+    .info-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+    .info-card p { font-size: 13px; color: var(--text-sub); line-height: 1.65; }
+    .info-card .tag {
+      display: inline-block; margin-top: 12px; padding: 3px 10px; border-radius: 5px;
+      font-size: 11px; font-weight: 600; background: rgba(99,102,241,0.12); color: var(--accent);
+    }
+
+    /* ── API reference table ── */
+    .api-section { margin-bottom: 60px; }
+    .api-section h2 { font-family:'Space Grotesk',sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 20px; }
+    .api-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .api-table th { text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    .api-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+    .method { display: inline-block; padding: 2px 10px; border-radius: 5px; font-weight: 700; font-size: 11px; }
+    .method.get  { background: rgba(6,182,212,0.12); color: var(--accent3); }
+    .method.post { background: rgba(99,102,241,0.12); color: var(--accent); }
+    .endpoint { font-family: monospace; font-size: 13px; color: var(--text); }
+    .code-inline { font-family: monospace; background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 4px; font-size: 12px; color: var(--accent2); }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border); padding: 32px 0; text-align: center;
+      font-size: 13px; color: var(--text-muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="container">
+    <div class="nav-inner">
+      <div class="logo">
+        <div class="logo-icon">🚢</div>
+        <div class="logo-text">Titanic<span>ML</span></div>
+      </div>
+      <div class="nav-pills">
+        <a class="nav-pill active" href="#predict">Predict</a>
+        <a class="nav-pill" href="#how-it-works">How It Works</a>
+        <a class="nav-pill" href="#api-docs">API Docs</a>
+        <a class="nav-pill" href="/docs" target="_blank">Swagger ↗</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="predict">
+  <div class="container">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      Live API &nbsp;·&nbsp; Random Forest Model
+    </div>
+    <h1>Titanic Survival<br/>Predictor</h1>
+    <p>An end-to-end Machine Learning pipeline — preprocessing, training, evaluation, and real-time inference via REST API.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-val"><span id="stat-acc">82.6</span>%</div><div class="stat-lbl">Test Accuracy</div></div>
+      <div class="stat"><div class="stat-val"><span id="stat-f1">81.3</span>%</div><div class="stat-lbl">F1 Macro Score</div></div>
+      <div class="stat"><div class="stat-val"><span>40</span></div><div class="stat-lbl">Decision Trees</div></div>
+      <div class="stat"><div class="stat-val"><span>891</span></div><div class="stat-lbl">Training Samples</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN PREDICTION PANEL -->
+<section>
+  <div class="container">
+    <div class="main-grid">
+
+      <!-- Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(99,102,241,0.12);">🎯</div>
+          <div>
+            <h2>Passenger Details</h2>
+            <p>Fill in the passenger information to get a survival prediction</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <form id="predict-form" autocomplete="off">
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label for="pclass">Passenger Class</label>
+                <select id="pclass" name="Pclass" required>
+                  <option value="">Select class...</option>
+                  <option value="1">1st Class — Upper</option>
+                  <option value="2">2nd Class — Middle</option>
+                  <option value="3">3rd Class — Lower</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="sex">Sex</label>
+                <select id="sex" name="Sex" required>
+                  <option value="">Select sex...</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="age">Age (years)</label>
+                <input type="number" id="age" name="Age" min="0" max="100" step="0.5" placeholder="e.g. 28" required />
+              </div>
+
+              <div class="form-group">
+                <label for="title">Title</label>
+                <select id="title" name="Title" required>
+                  <option value="">Select title...</option>
+                  <option value="Mr">Mr (adult male)</option>
+                  <option value="Mrs">Mrs (married female)</option>
+                  <option value="Miss">Miss (unmarried female)</option>
+                  <option value="Master">Master (young male)</option>
+                  <option value="Rare">Rare (Dr, Rev, etc.)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="sibsp">Siblings / Spouses Aboard</label>
+                <input type="number" id="sibsp" name="SibSp" min="0" max="8" value="0" required />
+              </div>
+
+              <div class="form-group">
+                <label for="parch">Parents / Children Aboard</label>
+                <input type="number" id="parch" name="Parch" min="0" max="6" value="0" required />
+              </div>
+
+              <div class="form-group">
+                <label for="fare">Fare Paid (£)</label>
+                <input type="number" id="fare" name="Fare" min="0" step="0.01" placeholder="e.g. 72.50" required />
+              </div>
+
+              <div class="form-group">
+                <label for="embarked">Port of Embarkation</label>
+                <select id="embarked" name="Embarked" required>
+                  <option value="">Select port...</option>
+                  <option value="S">Southampton (S)</option>
+                  <option value="C">Cherbourg (C)</option>
+                  <option value="Q">Queenstown (Q)</option>
+                </select>
+              </div>
+
+              <div class="form-group full">
+                <label for="hascabin">Cabin Number Recorded?</label>
+                <select id="hascabin" name="HasCabin">
+                  <option value="0">No — cabin unknown</option>
+                  <option value="1">Yes — cabin on record</option>
+                </select>
+                <span class="hint">First-class passengers were more likely to have cabin records.</span>
+              </div>
+
+            </div>
+
+            <div class="error-box" id="error-box"></div>
+
+            <button type="submit" class="btn-predict" id="predict-btn">
+              <div class="spinner" id="spinner"></div>
+              <span id="btn-text">⚡ Predict Survival</span>
+            </button>
+          </form>
+
+          <!-- Quick-fill examples -->
+          <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12px;color:var(--text-muted);align-self:center;">Try:</span>
+            <button class="nav-pill" onclick="fillExample('rose')">🌹 Rose (1st class)</button>
+            <button class="nav-pill" onclick="fillExample('jack')">🧊 Jack (3rd class)</button>
+            <button class="nav-pill" onclick="fillExample('officer')">⚓ Officer</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Panel -->
+      <div>
+        <!-- Default placeholder -->
+        <div class="card" id="placeholder-card" style="text-align:center; padding:60px 28px;">
+          <div style="font-size:56px;margin-bottom:16px;">🔮</div>
+          <h3 style="font-family:'Space Grotesk',sans-serif;font-size:18px;margin-bottom:10px;">Awaiting Prediction</h3>
+          <p style="font-size:13px;color:var(--text-muted);line-height:1.6;">Fill in the passenger details on the left and click <strong>Predict Survival</strong> to get an instant result from the live ML model.</p>
+        </div>
+
+        <!-- Result Card -->
+        <div class="card result-panel" id="result-panel">
+          <div class="result-header">
+            <div class="result-icon" id="result-icon"></div>
+            <div class="result-title" id="result-title"></div>
+            <div class="result-conf" id="result-conf"></div>
+          </div>
+
+          <div class="gauge-wrap">
+            <div class="gauge-label">
+              <span>Survival Probability</span>
+              <span id="gauge-pct">—</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" id="gauge-fill"></div>
+            </div>
+          </div>
+
+          <div class="result-details">
+            <div class="detail-row">
+              <span class="detail-label">Prediction</span>
+              <span class="detail-value" id="det-pred">—</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Probability</span>
+              <span class="detail-value" id="det-prob">—</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Confidence</span>
+              <span class="detail-value" id="det-conf">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end main-grid -->
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works" style="padding: 40px 0 60px;">
+  <div class="container">
+    <div style="text-align:center; margin-bottom:36px;">
+      <h2 style="font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; margin-bottom:10px;">How It Works</h2>
+      <p style="color:var(--text-sub); font-size:15px;">A complete ML pipeline — from raw data to live REST API</p>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-icon">🗂️</div>
+        <h3>1 · Data Preprocessing</h3>
+        <p>Raw Titanic CSV data is cleaned — missing ages are imputed, rare titles grouped, features one-hot encoded, and numeric columns normalized (z-score scaling).</p>
+        <span class="tag">task_1/</span>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🤖</div>
+        <h3>2 · Model Training</h3>
+        <p>Multiple supervised models (Logistic Regression, Decision Tree, Random Forest, Naive Bayes) are compared using 5-fold stratified cross-validation.</p>
+        <span class="tag">task_2/ · task_3/</span>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">⚙️</div>
+        <h3>3 · Hyperparameter Tuning</h3>
+        <p>ElasticNet regularization paths and validation curves show overfitting vs underfitting. Grid search selects optimal tree depth, estimators, and leaf size.</p>
+        <span class="tag">task_3/</span>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🚀</div>
+        <h3>4 · REST API Deployment</h3>
+        <p>The best model (Random Forest, 82.6% accuracy) is serialized to pickle and served via FastAPI — a modern, fast Python framework with automatic Swagger docs.</p>
+        <span class="tag">task_5/ · FastAPI</span>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🌐</div>
+        <h3>5 · Web Interface</h3>
+        <p>This interactive dashboard lets you input any passenger profile and get real-time survival predictions with a probability gauge — no code required.</p>
+        <span class="tag">task_5/web/</span>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">✅</div>
+        <h3>6 · Test Validation</h3>
+        <p>Comprehensive pytest unit tests verify models, metrics, CV splitters, and API endpoints — ensuring reliable and reproducible ML engineering practices.</p>
+        <span class="tag">pytest · 100% pass</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- API DOCS -->
+<section class="api-section" id="api-docs">
+  <div class="container">
+    <h2>API Reference</h2>
+    <div class="card">
+      <table class="api-table">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Endpoint</th>
+            <th>Description</th>
+            <th>Returns</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="method get">GET</span></td>
+            <td class="endpoint">/health</td>
+            <td style="color:var(--text-sub)">Check API and model status</td>
+            <td><span class="code-inline">{"status":"ok","model_loaded":true}</span></td>
+          </tr>
+          <tr>
+            <td><span class="method get">GET</span></td>
+            <td class="endpoint">/model-info</td>
+            <td style="color:var(--text-sub)">Model metadata, params, and accuracy</td>
+            <td><span class="code-inline">{"algorithm":..., "test_accuracy":...}</span></td>
+          </tr>
+          <tr>
+            <td><span class="method post">POST</span></td>
+            <td class="endpoint">/predict</td>
+            <td style="color:var(--text-sub)">Predict survival for a passenger JSON payload</td>
+            <td><span class="code-inline">{"survived":true,"survival_probability":0.84,...}</span></td>
+          </tr>
+          <tr>
+            <td><span class="method get">GET</span></td>
+            <td class="endpoint">/docs</td>
+            <td style="color:var(--text-sub)">Interactive Swagger UI for API exploration</td>
+            <td>Browser UI</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:20px; padding:20px 24px; background:var(--bg-card2); border:1px solid var(--border); border-radius:var(--radius);">
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:14px;">Example Request</div>
+      <pre style="font-size:12px;color:var(--text-sub);line-height:1.7;overflow-x:auto;"><code style="color:#a5b4fc;">POST /predict
+Content-Type: application/json
+
+{
+  "Pclass": 1,
+  "Age": 28.0,
+  "SibSp": 0,
+  "Parch": 0,
+  "Fare": 72.5,
+  "Sex": "female",
+  "Embarked": "C",
+  "Title": "Miss",
+  "HasCabin": 1
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <p>Built as part of an ML Internship program · End-to-End Pipeline · <a href="/docs" target="_blank">Swagger API Docs</a></p>
+    <p style="margin-top:8px;font-size:11px;">Random Forest (NumPy from-scratch) · FastAPI · Python 3.14</p>
+  </div>
+</footer>
+
+<script>
+  const API = '';   // same-origin since API serves the HTML
+
+  // ── Load model stats ───────────────────────────────────────────────────────
+  fetch(`${API}/model-info`).then(r => r.json()).then(d => {
+    document.getElementById('stat-acc').textContent = (d.test_accuracy * 100).toFixed(1);
+    document.getElementById('stat-f1').textContent  = (d.test_f1_macro  * 100).toFixed(1);
+  }).catch(() => {});
+
+  // ── Quick-fill examples ────────────────────────────────────────────────────
+  function fillExample(who) {
+    const ex = {
+      rose:    { Pclass:'1', Age:'17', SibSp:'1', Parch:'1', Fare:'512', Sex:'female', Embarked:'S', Title:'Miss', HasCabin:'1' },
+      jack:    { Pclass:'3', Age:'20', SibSp:'0', Parch:'0', Fare:'5',   Sex:'male',   Embarked:'S', Title:'Mr',   HasCabin:'0' },
+      officer: { Pclass:'1', Age:'45', SibSp:'0', Parch:'0', Fare:'35',  Sex:'male',   Embarked:'S', Title:'Rare', HasCabin:'1' },
+    };
+    const p = ex[who];
+    for (const [k, v] of Object.entries(p)) {
+      const el = document.querySelector(`[name="${k}"]`);
+      if (el) el.value = v;
+    }
+  }
+
+  // ── Predict form submission ────────────────────────────────────────────────
+  document.getElementById('predict-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn     = document.getElementById('predict-btn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btn-text');
+    const errorEl = document.getElementById('error-box');
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    btnText.textContent = 'Predicting…';
+    errorEl.style.display = 'none';
+
+    const fd = new FormData(e.target);
+    const payload = {
+      Pclass:   parseInt(fd.get('Pclass')),
+      Age:      parseFloat(fd.get('Age')),
+      SibSp:    parseInt(fd.get('SibSp')),
+      Parch:    parseInt(fd.get('Parch')),
+      Fare:     parseFloat(fd.get('Fare')),
+      Sex:      fd.get('Sex'),
+      Embarked: fd.get('Embarked'),
+      Title:    fd.get('Title'),
+      HasCabin: parseInt(fd.get('HasCabin')),
+    };
+
+    try {
+      const res  = await fetch(`${API}/predict`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      showResult(data);
+    } catch(err) {
+      errorEl.textContent = `Error: ${err.message}`;
+      errorEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      btnText.textContent = '⚡ Predict Survival';
+    }
+  });
+
+  function showResult(data) {
+    const { survived, survival_probability, confidence } = data;
+    const pct = (survival_probability * 100).toFixed(1);
+
+    document.getElementById('placeholder-card').style.display = 'none';
+
+    const panel = document.getElementById('result-panel');
+    panel.classList.add('visible');
+
+    // Icon & title
+    const icon  = document.getElementById('result-icon');
+    const title = document.getElementById('result-title');
+    const conf  = document.getElementById('result-conf');
+
+    icon.className  = `result-icon ${survived ? 'survived' : 'not-survived'}`;
+    icon.textContent = survived ? '🛟' : '🌊';
+    title.className  = `result-title ${survived ? 'survived' : 'not-survived'}`;
+    title.textContent = survived ? 'Would Have Survived' : 'Would Not Have Survived';
+    conf.textContent  = `Confidence: ${confidence}`;
+
+    // Gauge
+    document.getElementById('gauge-pct').textContent  = `${pct}%`;
+    document.getElementById('gauge-fill').style.width = `${pct}%`;
+
+    // Details
+    document.getElementById('det-pred').textContent = survived ? '✅ Survived' : '❌ Did Not Survive';
+    document.getElementById('det-prob').textContent = `${pct}%`;
+
+    const confEl = document.getElementById('det-conf');
+    confEl.innerHTML = `<span class="badge ${confidence.toLowerCase()}">${confidence}</span>`;
+  }
+</script>
+</body>
+</html>

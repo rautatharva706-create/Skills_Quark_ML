@@ -1,0 +1,51 @@
+{
+  "best_estimators": {
+    "log_reg": {
+      "best_params": {
+        "lr": 0.2,
+        "steps": 2500,
+        "l2": 0.001
+      },
+      "best_cv_f1_macro": 0.8168620692864531,
+      "test_f1_macro": 0.8127905004240883,
+      "test_accuracy": 0.8258426966292135
+    },
+    "decision_tree": {
+      "best_params": {
+        "max_depth": 3,
+        "min_samples_split": 2
+      },
+      "best_cv_f1_macro": 0.8100553730480271,
+      "test_f1_macro": 0.8234126984126984,
+      "test_accuracy": 0.8314606741573034
+    },
+    "gaussian_nb": {
+      "best_params": {
+        "var_smoothing": 1e-09
+      },
+      "best_cv_f1_macro": 0.7776156394533935,
+      "test_f1_macro": 0.8106634756016486,
+      "test_accuracy": 0.8202247191011236
+    }
+  },
+  "test_metrics": [
+    {
+      "model_name": "log_reg_numpy",
+      "accuracy": 0.8258426966292135,
+      "f1_macro": 0.8127905004240883,
+      "params": "{'lr': 0.2, 'steps': 2500, 'l2': 0.001}"
+    },
+    {
+      "model_name": "decision_tree_numpy",
+      "accuracy": 0.8314606741573034,
+      "f1_macro": 0.8234126984126984,
+      "params": "{'max_depth': 3, 'min_samples_split': 2}"
+    },
+    {
+      "model_name": "gaussian_nb_numpy",
+      "accuracy": 0.8202247191011236,
+      "f1_macro": 0.8106634756016486,
+      "params": "{'var_smoothing': 1e-09}"
+    }
+  ]
+}
